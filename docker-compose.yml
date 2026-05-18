@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # 1. Database (Local replacement for MongoDB Atlas)
+  database:
+    image: mongo:latest
+    container_name: zainee_db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  # 2. S3 Storage (Local replacement for Amazon S3)
+  s3-storage:
+    image: minio/minio:latest
+    container_name: zainee_s3
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # MinIO Console (Dashboard)
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+
+  # 3. Backend API
+  api:
+    build:
+      context: ./server
+    container_name: zainee_api
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=development
+      - MONGO_URI=mongodb://azizmoriswala94_db_user:UFz2geJ5DjI55OaI@ac-r0iww68-shard-00-00.ypob1ca.mongodb.net:27017,ac-r0iww68-shard-00-01.ypob1ca.mongodb.net:27017,ac-r0iww68-shard-00-02.ypob1ca.mongodb.net:27017/zainee_parivar?ssl=true&replicaSet=atlas-kxce1m-shard-0&authSource=admin&retryWrites=true&w=majority
+      - AWS_ACCESS_KEY_ID=minioadmin
+      - AWS_SECRET_ACCESS_KEY=minioadmin
+      - AWS_REGION=ap-south-1
+      - S3_BUCKET_NAME=zainee-parivar-media-uploads
+      - S3_ENDPOINT=http://s3-storage:9000 # Critical for Docker setup
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+      - ./client/dist:/app/client/dist
+    command: npm run dev
+    depends_on:
+      - database
+      - s3-storage
+
+volumes:
+  mongo-data:
+  minio-data:

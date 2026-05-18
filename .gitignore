@@ -1,0 +1,21 @@
+node_modules/
+.env
+
+# Server
+server/node_modules/
+server/.env
+
+# Client / Expo
+client/node_modules/
+client/.expo/
+client/dist/
+client/web-build/
+client/*.tsbuildinfo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
